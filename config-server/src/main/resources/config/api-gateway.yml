@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: service-table
+          uri: lb://service-table
+          predicates:
+            - Path=/api/tables/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: service-table
+                fallbackUri: forward:/fallback/tables
+
+        - id: service-reservation
+          uri: lb://service-reservation
+          predicates:
+            - Path=/api/reservations/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: service-reservation
+                fallbackUri: forward:/fallback/reservations
+
+        - id: swagger-table
+          uri: lb://service-table
+          predicates:
+            - Path=/table/v3/api-docs
+          filters:
+            - RewritePath=/table/v3/api-docs, /v3/api-docs
+
+        - id: swagger-reservation
+          uri: lb://service-reservation
+          predicates:
+            - Path=/reservation/v3/api-docs
+          filters:
+            - RewritePath=/reservation/v3/api-docs, /v3/api-docs
+
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      service-table:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+      service-reservation:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
